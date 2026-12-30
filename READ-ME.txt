@@ -1,0 +1,9 @@
+MIDNIGHT BURGER - website game
+
+This folder is the whole website. To put it online for free:
+1. Make a free account on a website host, such as Cloudflare Pages, Netlify or GitHub Pages.
+2. Upload this whole folder. index.html must stay at the top.
+3. The host gives you a link. If you own a domain name, connect it in the host's domain settings.
+
+Double-clicking index.html on a computer will not work. Browsers only load the 3D files from a real website.
+All sounds are made by code. The 3D engine is three.js (MIT licence, see js/three-LICENSE.txt).
