@@ -13,7 +13,7 @@ const ui = {
   order(list, tray) { $('ticket').hidden = !list.length; const left = [...tray]; $('lines').replaceChildren(...list.map(k => { const li = document.createElement('li'); li.textContent = T.NAMES[k]; const i = left.indexOf(k); if (i >= 0) { left.splice(i, 1); li.className = 'done'; } if (T.PARTS[k]) { const s = document.createElement('small'); s.textContent = T.PARTS[k]; li.append(s); } return li; })); },
   hand(name, can) { $('hand').hidden = !name; $('hand').textContent = name; if (can && !touch) { const s = document.createElement('small'); s.textContent = 'Q to put down'; $('hand').append(s); } $('drop').hidden = !can; },
   tell(s) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200); },
-  info(G) { text($('night'), 'Night ' + G.night); text($('cash'), '$' + G.cash); text($('tries'), G.tries + (G.tries === 1 ? ' try left' : ' tries left')); },
+  info(G) { text($('night'), 'Night ' + G.night); text($('cash'), '$' + G.cash); },
   speech(s, who) { const p = $('speech'); p.hidden = !s; if (!s) return; const b = document.createElement('b'); b.textContent = who; p.replaceChildren(b, s); clearTimeout(ui.st); ui.st = setTimeout(() => { p.hidden = true; }, 3000 + s.length * 65); },
   radio(s) { $('radio').hidden = !s; text($('radio'), s); }, hint(s) { text($('hint'), s); }, clock(m) { const h = Math.floor(m / 60); text($('time'), (h || 12) + ':' + String(Math.floor(m % 60)).padStart(2, '0') + ' AM'); },
   prompt(p) { $('prompt').hidden = !p; $('use').classList.toggle('on', !!p); if (!p) return; text($('ptext'), p.text); text($('pdetail'), p.detail || ''); $('pdetail').hidden = !p.detail; $('fill').style.transform = `scaleX(${p.fill})`; text($('key'), touch ? (p.hold ? 'Hold' : 'Tap') : p.hold ? 'Hold E' : 'E'); },
@@ -24,7 +24,7 @@ const ui = {
   phase(p, G) {
     const c = $('card'), show = (t, s, bad) => { c.hidden = false; c.classList.toggle('bad', !!bad); $('ctitle').textContent = t; $('ctext').textContent = s; clearTimeout(ui.ct); };
     if (p === 'Shift') { show('Night ' + G.night, G.night > 1 ? 'Listen to the radio for tonight\'s rule.' : 'Serve people. Shut out the rest.'); ui.ct = setTimeout(() => { c.hidden = true; }, 3200); }
-    else if (p === 'Failed') show('It got in', 'You have ' + G.tries + (G.tries === 1 ? ' try' : ' tries') + ' left. Night ' + G.night + ' starts over.', true); else if (p === 'GameOver') show('Game over', 'You used all three tries on night ' + G.night + '.\nThe next clerk starts at night 1.', true);
+    else if (p === 'Failed') show('It got in', 'Night ' + G.night + ' starts over.', true); else if (p === 'GameOver') show('Game over', 'You made it to night ' + G.night + '.\nThe next clerk starts at night 1.', true);
     else if (p === 'Survived') show('6:00 AM', 'You made it. Served ' + G.served + ', earned $' + G.earned + ', mistakes ' + G.mistakes + '.\nA supply truck is on its way.'); else if (p === 'Won') show('You made it', 'Five nights. Somebody else has the job now.'); else c.hidden = true;
   },
 };
