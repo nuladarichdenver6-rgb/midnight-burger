@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Midnight Burger</title>
-<meta name="claude:search" content="Midnight Burger is a 3D horror cooking game that runs in the browser. You work the night shift at a drive-thru, cook burgers, fries and drinks, and work out which customers are not human. It has five nights, security cameras, a supply truck with a faceless driver, and jumpscares. It plays on a computer or a phone.">
+<meta name="description" content="Midnight Burger is a 3D horror cooking game you play in the browser. Run the drive-thru at night, cook the orders, and shut out the customers who are not human.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#05070c">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;600;700&family=Courier+Prime:wght@400;700&display=swap">
+<meta name="theme-color" content="#0c2826">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/sign.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -33,13 +33,17 @@
 
 <div id="oops" class="panel" role="alert" hidden></div>
 <main id="title">
+  <div id="board">
   <h1>Midnight<br>Burger</h1>
+  <div id="menuboard">
   <p id="pitch">You run the drive-thru alone tonight. Cook the orders. If the customer is not a person, close the shutter.</p>
   <div id="load"><i></i><span id="loadtext">Not started</span></div>
   <p id="help">Seeing only this? You are in a preview that cannot run games. Download the file and open it with Google Chrome or Edge.</p>
   <script>document.getElementById("help").hidden = true; document.getElementById("loadtext").textContent = "Downloading the game"; addEventListener("load", function () { setTimeout(function () { if (!self.started) { var h = document.getElementById("help"); h.hidden = false; h.textContent = "The game file is not complete, or this browser is too old. Download it again and wait until it finishes, then open it with the newest Chrome or Edge."; document.getElementById("loadtext").textContent = "Could not start"; } }, 1500); });</script>
   <div id="actions" hidden><button id="play" class="big">Start night 1</button><button id="resume" class="big" hidden></button><button id="howbtn">How to play</button><button id="setbtn">Settings</button></div>
+  </div>
   <p id="warn">Loud jumpscares and flashing lights. Turn on calm mode in Settings to remove the flashing. Headphones sound best.</p>
+  </div>
 </main>
 
 <section id="pause" class="panel" hidden><h2>Paused</h2><button id="back" class="big">Keep playing</button><button id="phow">How to play</button><button id="pset">Settings</button><button id="quit">Quit to title</button></section>
