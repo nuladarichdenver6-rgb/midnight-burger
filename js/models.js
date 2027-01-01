@@ -42,7 +42,7 @@ const CARS = [['SedanRed', 'SedanTrim', 'Red', 2.3, 2.5], ['SedanGreen', 'SedanT
 export const PEOPLE = [['Old', 'Blue', 0.8, 0.85], ['Mara', 'Brown', 1.15, 1, 'f'], ['Truck', 'Blue', 0.65, 0.9, 'm', 'hat'], ['Nurse', 'Brown', 1.1, 1, 'f'], ['Teen', 'Green', 1.2, 1.1], ['Granny', 'Blue', 1.1, 0.8, 'f', 'glasses'], ['Cop', 'Brown', 0.75, 0.95, 'm', 'hat'], ['Suit', 'Green', 0.95, 1], ['Biker', 'Brown', 0.55, 0.9, 'm', 'vague'], ['Mom', 'Green', 1.2, 1.05, 'f'],
   ['Punk', 'Green', 1.1, 1.05, 'f'], ['Priest', 'Blue', 0.7, 0.9, 'm', 'glasses'], ['Clown', 'Blue', 1.1, 1.05], ['Farmer', 'Brown', 0.7, 0.9, 'm', 'hat'], ['Goth', 'Blue', 1, 0.95, 'f'], ['Miner', 'Brown', 0.7, 0.95, 'm', 'hat'], ['Amira', 'Brown', 1.1, 1, 'f', 'vague'], ['Jogger', 'Brown', 1.2, 1.05, 'f'], ['Fisher', 'Blue', 0.6, 0.9, 'm', 'vague'], ['Cowboy', 'Blue', 0.7, 0.9, 'm', 'hat'], ['Student', 'Brown', 1, 1.05, 'm', 'glasses'], ['Red', 'Green', 1.2, 1, 'f'], ['Boxer', 'Brown', 0.7, 1], ['Rocker', 'Brown', 0.9, 1, 'm', 'glasses'], ['Doctor', 'Blue', 1.05, 1, 'f', 'glasses'], ['Tourist', 'Brown', 0.9, 1, 'm', 'vague']];
 const FLAG = PEOPLE.map(p => p[5]); FLAG[5] = 'glasses'; export const COUNT = { cars: CARS.length, people: PEOPLE.length };
-export const TELLS = { BlackEyes: 1, Maw: 1, Twitch: 1, Turn: 1, Blink: 1, Fingers: 1, Tilt: 2, Empty: 2, Speech: 2, DeadEyes: 2, Arms: 2, Grow: 2, Skin: 2, Flip: 2, Shake: 2, Backwards: 2, Voice: 3, Blank: 3, Frozen: 3, Bones: 3, Stretch: 3, Stutter: 3, Twin: 3, Smile: 4 };
+export const TELLS = { BlackEyes: 1, Maw: 1, Twitch: 1, Turn: 1, Blink: 1, Fingers: 1, Tilt: 2, Empty: 2, Speech: 2, DeadEyes: 2, Arms: 2, Grow: 2, Skin: 2, Shake: 2, Soaked: 2, Voice: 3, Blank: 3, Frozen: 3, Bones: 3, Stretch: 3, Stutter: 3, Twin: 3, Smile: 4 };
 let lastPerson = -1, lastCar = -1, usedCars = [], usedPeople = []; const fresh = (list, used, keep) => { let l = list.filter(i => !used.includes(i)); if (!l.length) l = list; const i = choose(l); used.push(i); if (used.length > keep) used.shift(); return i; };
 /* first choose who is coming, so the game can load them while the road is still empty */
 const MIXED = { CamperBody: 'Blue', NewsBody: 'Blue', PoliceBody: 'Black', MuscleBlack: 'Red', AmbulanceBody: 'Red' }; /* two-colour cars stay home when the rule would be unfair */
@@ -65,13 +65,13 @@ export function customer(choice, faceless) {
   const head = joint(seat, 0, 6.1 * k, 0); u.head = head;
   if (tell === 'Stretch') { u.neck = joint(seat, 0, 5.1 * k, 0); u.tube = piece(u.neck, 'NeckLong', 0, 0, 0, k); }
   if (tell === 'Blank' || faceless) piece(head, 'HeadBlank', 0, 0, 0, k);
-  else if (tell === 'Flip') { const over = joint(head, 0, -0.3, 0); over.rotation.z = Math.PI; piece(over, 'Head' + who[0], 0, 0, 0, k); piece(over, 'Eyes' + who[1], 0, 0, 0, k); }
   else {
     piece(head, tell === 'Skin' ? 'HeadSkin' : 'Head' + who[0], 0, 0, 0, k); piece(head, tell === 'BlackEyes' ? 'EyesBlack' : tell === 'DeadEyes' ? 'EyesDead' : 'Eyes' + who[1], 0, 0, 0, k);
     if (tell === 'Maw') piece(head, 'Maw', 0, 0.15, 0.09, k); if (tell === 'Smile') piece(head, 'Smile', 0, 0, 0.07, k);
     if (tell === 'Blink') { u.lids = piece(head, 'LidSide', 0, 0, 0, k); u.lids.visible = false; } if (tell === 'Grow') { u.grin = piece(head, 'Smile', 0, 0, 0.07, k); u.grin.visible = false; }
   }
-  if (['Twitch', 'Turn', 'Tilt', 'Frozen', 'Blink', 'Grow', 'Shake', 'Backwards', 'Stretch', 'Stutter'].includes(tell)) u.move = tell;
+  if (['Twitch', 'Turn', 'Tilt', 'Frozen', 'Blink', 'Grow', 'Shake', 'Soaked', 'Stretch', 'Stutter'].includes(tell)) u.move = tell;
+  if (tell === 'Soaked') seat.traverse(o => { if (o.userData.key && !o.userData.bones) o.userData.kind = 'soak'; });
   return root;
 }
 export function driver(m = G()) {

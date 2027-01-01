@@ -2,6 +2,8 @@ import * as THREE from './three.module.min.js'; import { gunzipSync } from './un
 export { THREE };
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+/* a neck is a neck: nobody turns their head further than this (about 65 degrees to a side) */
+export const NECK = 1.13;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const choose = list => list[Math.floor(Math.random() * list.length)];
 export const E = { zones: {}, sheets: [], models: null, world: null };
@@ -49,7 +51,7 @@ void main(){ mat4 mm = modelMatrix;
   w.xz += vec2(sin(wind + w.x * .35 + w.z * .2), cos(wind * .8 + w.z * .4)) * min(.3, position.y * .016 + .01) * (.3 + length(position.xz) * .2);
 #endif
   vP = w.xyz; vN = mat3(mm) * normal; vU = uv; vT = tint; gl_Position = projectionMatrix * viewMatrix * w; }`;
-export const FRAG = `precision highp float; varying vec3 vN, vP; varying vec2 vU;
+export const FRAG = `precision highp float; uniform float soak; varying vec3 vN, vP; varying vec2 vU;
 uniform sampler2D map; uniform vec3 flat3; uniform float useMap, ghost, glow; uniform vec3 ambLo, ambHi, moon, fogC; uniform float fogD;
 uniform vec4 lp[${MAX}], lc[${MAX}]; uniform vec3 ld[${MAX}]; uniform vec3 torch; uniform float wet; uniform vec3 torchDir;
 void main(){
@@ -59,6 +61,7 @@ void main(){
   n = normalize(vN);
 #endif
   vec3 base = useMap > .5 ? texture2D(map, vU).rgb : flat3;
+  if (soak > .5) { float w = sin(vP.y * 9. + sin(vP.x * 7.) * 2.) * .5 + .5; base *= mix(vec3(.3, .42, .48), vec3(.5, .66, .74), w); }
   vec3 light = mix(ambLo, ambHi, n.y * .5 + .5) + moon * max(0., dot(n, normalize(vec3(-.35, .8, .45)))); vec3 shine = vec3(0.);
   for(int i = 0; i < ${MAX}; i++){
     if(lc[i].w < -1.5) continue; vec3 d = lp[i].xyz - vP; float r = dot(d, d); if(r > lp[i].w * lp[i].w) continue; r = sqrt(r); d /= r; float k = 1. - r / lp[i].w; k = k * k * (1. + 2.2 / (1. + r * .55));
@@ -94,7 +97,7 @@ export class Zone {
   }
   mat(sheet, kind = '') {
     const key = sheet + '|' + kind; if (this.mats[key]) return this.mats[key];
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { ...(E.small ? { LOW: 1 } : {}), ...(kind === 'cut' ? { CUT: 1 } : {}) }, side: THREE.DoubleSide, uniforms: { ...this.u, map: { value: sheet ? E.sheets[sheet] : null }, flat3: { value: new THREE.Color(0.035, 0.045, 0.024) }, useMap: { value: sheet ? 1 : 0 }, ghost: { value: kind === 'ghost' ? 1 : 0 }, wet: { value: kind === 'wet' ? .5 : 0 }, glow: { value: kind === 'glow' ? 0.9 : kind === 'bones' ? 1.6 : 0 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { ...(E.small ? { LOW: 1 } : {}), ...(kind === 'cut' ? { CUT: 1 } : {}) }, side: THREE.DoubleSide, uniforms: { ...this.u, map: { value: sheet ? E.sheets[sheet] : null }, flat3: { value: new THREE.Color(0.035, 0.045, 0.024) }, useMap: { value: sheet ? 1 : 0 }, ghost: { value: kind === 'ghost' ? 1 : 0 }, wet: { value: kind === 'wet' ? .5 : kind === 'soak' ? .85 : 0 }, soak: { value: kind === 'soak' ? 1 : 0 }, glow: { value: kind === 'glow' ? 0.9 : kind === 'bones' ? 1.6 : 0 } } });
     if (kind === 'ghost') { m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.side = THREE.FrontSide; }
     return this.mats[key] = m;
   }
