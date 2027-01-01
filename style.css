@@ -148,3 +148,6 @@ body.touch #cam #cambar { bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } h1 { animation: none; } }
 #title:has(~ .panel:not([hidden])) #board { visibility: hidden; }
 #how { width: min(640px, calc(100vw - 28px)); }
+#hud.visit #cash, #hud.visit #ticket { display: none; }
+#hud.visit #status span { padding-right: 13px; }
+#walk:disabled { opacity: 1; cursor: default; }

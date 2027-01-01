@@ -40,7 +40,7 @@
   <div id="load"><i></i><span id="loadtext">Not started</span></div>
   <p id="help">Seeing only this? You are in a preview that cannot run games. Download the file and open it with Google Chrome or Edge.</p>
   <script>document.getElementById("help").hidden = true; document.getElementById("loadtext").textContent = "Downloading the game"; addEventListener("load", function () { setTimeout(function () { if (!self.started) { var h = document.getElementById("help"); h.hidden = false; h.textContent = "The game file is not complete, or this browser is too old. Download it again and wait until it finishes, then open it with the newest Chrome or Edge."; document.getElementById("loadtext").textContent = "Could not start"; } }, 1500); });</script>
-  <div id="actions" hidden><button id="play" class="big">Start night 1</button><button id="resume" class="big" hidden></button><button id="howbtn">How to play</button><button id="setbtn">Settings</button></div>
+  <div id="actions" hidden><button id="play" class="big">Start night 1</button><button id="resume" class="big" hidden></button><button id="walk">Walk in the woods</button><button id="howbtn">How to play</button><button id="setbtn">Settings</button></div>
   </div>
   <p id="warn">Loud jumpscares and flashing lights. Turn on calm mode in Settings to remove the flashing. Headphones sound best.</p>
   </div>

@@ -16,7 +16,7 @@ async function bytes(url, tick = () => {}) {
   const out = new Uint8Array(n); let at = 0; for (const q of parts) { out.set(q, at); at += q.length; } return out;
 }
 export { bytes };
-async function picture(url, tick) {
+export async function picture(url, tick) {
   const data = await bytes(url, tick), blob = new Blob([data], { type: 'image/webp' }); let source, flip = false;
   try { source = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (E.small) source = await createImageBitmap(source, { resizeWidth: source.width / 2, resizeHeight: source.height / 2, resizeQuality: 'medium' }); }
   catch (e) { source = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(blob); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => no(new Error('Could not load ' + url)); i.src = u; }); if (E.small) { const c = document.createElement('canvas'); c.width = source.width / 2; c.height = source.height / 2; c.getContext('2d').drawImage(source, 0, 0, c.width, c.height); source = c; } }
@@ -39,9 +39,13 @@ export async function loadAll(progress, small) {
 
 /* ---------- light: every room has its own short list of lamps ---------- */
 const MAX = 9;
-const VERT = `attribute vec3 tint; varying vec3 vN, vP; varying vec2 vU; varying vec3 vT;
-void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const FRAG = `precision highp float; varying vec3 vN, vP; varying vec2 vU;
+export const VERT = `attribute vec3 tint; varying vec3 vN, vP; varying vec2 vU; varying vec3 vT;
+void main(){ mat4 mm = modelMatrix;
+#ifdef USE_INSTANCING
+  mm = mm * instanceMatrix;
+#endif
+  vec4 w = mm * vec4(position, 1.); vP = w.xyz; vN = mat3(mm) * normal; vU = uv; vT = tint; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const FRAG = `precision highp float; varying vec3 vN, vP; varying vec2 vU;
 uniform sampler2D map; uniform vec3 flat3; uniform float useMap, ghost, glow; uniform vec3 ambLo, ambHi, moon, fogC; uniform float fogD;
 uniform vec4 lp[${MAX}], lc[${MAX}]; uniform vec3 ld[${MAX}]; uniform vec3 torch; uniform float wet; uniform vec3 torchDir;
 void main(){
@@ -155,7 +159,7 @@ export class Puffs {
   constructor(scene, max = 260) {
     this.max = max; this.list = []; const g = new THREE.BufferGeometry(); this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max);
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.c, 4)); g.setAttribute('size', new THREE.BufferAttribute(this.s, 1)); this.g = g;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: dotTexture() }, h: { value: 700 } }, vertexShader: `attribute vec4 col; attribute float size; uniform float h; varying vec4 c; void main(){ c = col; vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(400., size * h / max(.2, -v.z)); }`, fragmentShader: `uniform sampler2D map; varying vec4 c; void main(){ gl_FragColor = vec4(c.rgb, c.a * texture2D(map, gl_PointCoord).r); }` });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: dotTexture() }, h: { value: 700 } }, vertexShader: `attribute vec4 col; attribute float size; uniform float h; varying vec4 c; void main(){ c = col; vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(400., size * h / max(.2, -v.z)); }`, fragmentShader: `uniform sampler2D map; varying vec4 c; void main(){ gl_FragColor = vec4(c.rgb, c.a * texture2D(map, gl_PointCoord).a); }` });
     this.mat = m; this.points = new THREE.Points(g, m); this.points.frustumCulled = false; scene.add(this.points);
   }
   add(p, v, color, life, s0, s1, alpha, fall = 0) { if (this.list.length < this.max) this.list.push({ p: p.clone(), v, color, life, t: 0, s0, s1, alpha, fall }); }

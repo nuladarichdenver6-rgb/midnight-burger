@@ -15,9 +15,9 @@ let napping; export function hush(on) { clearTimeout(napping); if (ctx) { master
 /* ---------- sound packs: many small clips in one file, unpacked when needed ---------- */
 const S = { index: null, pack: {}, clip: {}, kinds: {} };
 const file = n => S.pack[n] ||= bytes('assets/snd/' + n + '.mp3').catch(e => { delete S.pack[n]; throw e; });
-export const loadSounds = () => S.wait ||= bytes('assets/snd/index.json').then(b => { S.index = JSON.parse(new TextDecoder().decode(b)); for (const n of [...Object.keys(S.index.fx), ...Object.keys(S.index.scares)]) (S.kinds[n.replace(/\d+$/, '')] ||= []).push(n); return file('fx'); }).catch(() => { S.wait = null; });
+export const loadSounds = () => S.wait ||= bytes('assets/snd/index.json').then(b => { S.index = JSON.parse(new TextDecoder().decode(b)); for (const n of [...Object.keys(S.index.fx), ...Object.keys(S.index.scares), ...Object.keys(S.index.woods || {})]) (S.kinds[n.replace(/\d+$/, '')] ||= []).push(n); return file('fx'); }).catch(() => { S.wait = null; });
 const unpack = async (pack, at) => { const b = await file(pack), c = b.slice(at[0], at[0] + at[1]).buffer; return new Promise((ok, no) => { const p = ctx.decodeAudioData(c, ok, no); if (p && p.catch) p.catch(no); }); };
-function clip(n) { const c = S.clip[n]; if (c) return c.buf; if (!S.index || !ctx) return null; const g = ['fx', 'scares', 'loops'].find(k => S.index[k][n]); if (!g) return null; const o = S.clip[n] = { buf: null }; unpack(g, S.index[g][n]).then(b => { o.buf = b; }).catch(() => { setTimeout(() => { delete S.clip[n]; }, 4000); }); return null; }
+function clip(n) { const c = S.clip[n]; if (c) return c.buf; if (!S.index || !ctx) return null; const g = ['fx', 'scares', 'loops', 'woods'].find(k => S.index[k] && S.index[k][n]); if (!g) return null; const o = S.clip[n] = { buf: null }; unpack(g, S.index[g][n]).then(b => { o.buf = b; }).catch(() => { setTimeout(() => { delete S.clip[n]; }, 4000); }); return null; }
 /* get these ready before they are needed, so nothing is late */
 export const warm = (...names) => { for (const n of names.flat()) for (const k of S.kinds[n] || [n]) clip(k); };
 const SAME = { Stinger: 'Sting', Roar: 'Demon', GlassScrape: 'FaceSlide', Scrape: 'Scrape', RollDoor: 'Shutter', Tap: 'GlassHit' };
@@ -58,7 +58,7 @@ const R = {
   Step: (o, t) => { tone(o, t, 0.07, 'sine', 130, 60, 0.5); hiss(o, t, 0.05, 'bandpass', 1500, 700, 1, 0.35); }, Gravel: (o, t) => { for (let i = 0; i < 3; i++) hiss(o, t + i * 0.025, 0.05, 'bandpass', 2200 + rand(1200), 1200, 1, 0.4); },
 };
 const LOUD = { Jumpscare: 1.1, Scream: 1, FemaleScream: 1, Stinger: 1, Roar: 0.5, Impact: 0.8, Pound: 0.7, Horn: 0.8, Step: 0.22, Gravel: 0.2, Pour: 0.4, Sizzle: 0.3, Pickup: 0.5, Click: 0.5, Ready: 0.7, Creak: 0.7, Cash: 0.7 };
-const LEVEL = { Step: 0.2, Gravel: 0.16, FarStep: 0.95, Heart: 0.9, Scream: 1.25, Near: 0.85, Impact: 1, Sting: 0.75, Pound: 0.9, Breath: 0.45, MonsterBreath: 0.8, Horn: 0.55, Bell: 0.4, Cash: 0.45, Shutter: 0.6, Tap: 0.5, PhoneRing: 0.6, Thunder: 0.6, Win: 0.5, Lose: 0.7, BoxBurst: 1.2, BoxShake: 0.9, Choir: 0.6, Buzz: 0.3, Static: 0.4, Swell: 0.7 };
+const LEVEL = { Step: 0.2, Gravel: 0.16, FarStep: 0.95, Heart: 0.9, Scream: 1.25, Near: 0.85, Impact: 1, Sting: 0.75, Pound: 0.9, Breath: 0.45, MonsterBreath: 0.8, Horn: 0.55, Bell: 0.4, Cash: 0.45, Shutter: 0.6, Tap: 0.5, PhoneRing: 0.6, Owl: 0.35, DeerCry: 0.9, Thunder: 0.6, Win: 0.5, Lose: 0.7, BoxBurst: 1.2, BoxShake: 0.9, Choir: 0.6, Buzz: 0.3, Static: 0.4, Swell: 0.7 };
 export function sfx(name, at, pitch, vol = 1) {
   if (!ctx || ctx.state !== 'running') return; const real = SAME[name] || name, list = S.kinds[real];
   if (list) { const n = choose(list), b = clip(n); if (b) { const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = (pitch || 1) * (/^(Scream|Near|Phone|Win|Lose|Cash|Bell)/.test(real) ? 1 : rand(0.95, 1.05)); s.connect(out(at, vol * (LEVEL[name] ?? LEVEL[real.split('_')[0]] ?? 0.6), 40)); s.start(); return; } }
@@ -66,7 +66,7 @@ export function sfx(name, at, pitch, vol = 1) {
 }
 
 /* sounds that keep going: volume is pushed towards a goal */
-const LOOPS = { Rain: ['L_Rain', 0.34], Roof: ['L_Roof', 0.34], Wind: ['L_Wind', 0.34], Hum: ['L_Hum', 0.05], Grill1: ['L_Sizzle', 0.55], Grill2: ['L_Sizzle', 0.55], Fryer: ['L_Sizzle', 0.6], Engine: ['L_Engine', 0.4], Alarm: ['L_Alarm', 0.2], Tension: ['L_Dread', 0.42], Music: ['L_Drone', 0.55], Cart: ['L_Cart', 0.6] };
+const LOOPS = { Rain: ['L_Rain', 0.34], Roof: ['L_Roof', 0.34], Wind: ['L_Wind', 0.34], Hum: ['L_Hum', 0.05], Grill1: ['L_Sizzle', 0.55], Grill2: ['L_Sizzle', 0.55], Fryer: ['L_Sizzle', 0.6], Engine: ['L_Engine', 0.4], Alarm: ['L_Alarm', 0.2], Tension: ['L_Dread', 0.42], Music: ['L_Drone', 0.55], Cart: ['L_Cart', 0.6], Night: ['L_Night', 0.16], Fire: ['L_Fire', 0.7], Fire2: ['L_Fire', 0.6] };
 function build(key) {
   const made = LOOPS[key]; if (made && S.index) { const b = clip(made[0]); if (!b) return null; const g = ctx.createGain(), v = ctx.createGain(), s = ctx.createBufferSource(); g.gain.value = 0; v.gain.value = made[1]; s.buffer = b; s.loop = true; s.loopStart = 0.12; s.loopEnd = 0.12 + S.index.dur[made[0]]; s.playbackRate.value = key === 'Grill2' ? 0.94 : key === 'Fryer' ? 0.82 : 1; s.connect(v); v.connect(g); g.connect(master); s.start(0, 0.12 + rand(S.index.dur[made[0]] * 0.9)); return g; }
   const g = ctx.createGain(); g.gain.value = 0; g.connect(master); const src = (buf, type, f, q, k, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const v = ctx.createGain(); v.gain.value = k; s.connect(b); b.connect(v); v.connect(g); s.start(0, rand(2)); return { s, b, v }; };
@@ -78,6 +78,9 @@ function build(key) {
   return g;
 }
 export function loop(key, vol, at, reach = 30) { if (!ctx || ctx.state !== 'running') return; let v = vol; if (at && v > 0) { const d = Math.hypot(at.x - A.ear.x, at.z - A.ear.z); v *= clamp(1 - d / reach, 0.02, 1) ** 1.4; } if (!loops[key]) { if (v <= 0) return; const g = build(key); if (!g) return; loops[key] = g; } loops[key].gain.setTargetAtTime(v * A.duck, ctx.currentTime, 0.12); }
+
+/* leaving a map: every endless sound goes quiet */
+export function still() { if (ctx) for (const k in loops) loops[k].gain.setTargetAtTime(0, ctx.currentTime, 0.08); radioMusic(''); quiet(); }
 
 /* two radio stations that play made-up tunes */
 let songT = 0, beat = 0, songOut;
