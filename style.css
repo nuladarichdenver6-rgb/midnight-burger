@@ -31,8 +31,8 @@ button.big { background: var(--red); color: #fff4dd; font-weight: 700; font-size
 button.big:hover { background: var(--red-hot); }
 
 /* Title: the order board you see from the car. */
-#title { position: fixed; inset: 0; overflow: auto; display: grid; align-content: center; justify-items: start; padding: max(18px, var(--top)) max(20px, 5vw, var(--right)) max(18px, var(--bottom)) max(20px, 5vw, var(--left)); }
-#board { width: min(400px, 100%); background: var(--steel); padding: 9px; border-radius: 4px; box-shadow: 0 18px 50px #000b; }
+#title { position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; padding: max(18px, var(--top)) max(20px, 5vw, var(--right)) max(18px, var(--bottom)) max(20px, 5vw, var(--left)); }
+#board { flex: none; margin: auto 0; width: min(400px, 100%); background: var(--steel); padding: 9px; border-radius: 4px; box-shadow: 0 18px 50px #000b; }
 h1 { background: radial-gradient(ellipse at 50% 45%, #fff3d2, var(--lit) 55%, #d9b67c); color: var(--ink); text-align: center; text-transform: uppercase; font-size: 2.72rem; line-height: .98; padding: 20px 10px 18px; border-bottom: 9px solid var(--red); animation: tube 9s infinite; }
 @keyframes tube { 0%, 91%, 93.2%, 95%, 100% { filter: none; } 92%, 94% { filter: brightness(.62); } }
 #menuboard { background: var(--teal-dark); margin-top: 9px; }
@@ -128,7 +128,7 @@ body.touch #hand { bottom: calc(136px + var(--bottom)); }
 body.touch #captions { width: min(420px, calc(100vw - 420px)); }
 body.touch #cam #cambar { bottom: 14px; }
 
-@media (max-height: 480px) {
+@media (max-height: 480px) and (min-width: 480px) {
   :root { font-size: 15px; }
   #board { width: min(640px, 100%); display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; padding: 8px; }
   h1 { font-size: 2.4rem; display: grid; place-content: center; border-bottom-width: 8px; }
@@ -139,7 +139,7 @@ body.touch #cam #cambar { bottom: 14px; }
   body.touch #hand { bottom: calc(118px + var(--bottom)); } .panel h2 { padding: 11px 22px 10px; }
 }
 @media (max-width: 640px) {
-  #title { align-content: end; justify-items: center; } #board { width: min(430px, 100%); }
+  #title { align-items: center; } #board { margin-bottom: 0; } #board { width: min(430px, 100%); }
   #hint { max-width: calc(100vw - 232px); } #ticket { width: 180px; } #status { font-size: .95rem; }
   #captions, body.touch #captions { width: calc(100vw - 28px); bottom: calc(182px + var(--bottom)); }
   #hud.incam #captions { bottom: calc(92px + var(--bottom)); } #cambar button { padding: 8px 11px 10px; } #prompt { top: 55%; }
@@ -157,3 +157,4 @@ body.touch #cam #cambar { bottom: 14px; }
 @media (max-width: 620px) { #gas { top: calc(62px + var(--top)); right: calc(16px + var(--right)); height: 30px; } #gas span { width: 78px; } #hud.woods #ticket { top: calc(104px + var(--top)); } }
 #hud.visit #status span { padding-right: 13px; }
 #walk:disabled { opacity: 1; cursor: default; }
+@media (max-height: 345px) and (min-width: 480px) { #pitch { display: none; } h1 { font-size: 2.1rem; } }

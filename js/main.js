@@ -33,12 +33,13 @@ const ui = {
 
 /* ---------- controls ---------- */
 const view = $('view'), keys = {}; const active = () => playing && !game.G.paused;
-function lock() { if (touch) return; try { const r = view.requestPointerLock(); if (r && r.catch) r.catch(() => { dragLook = !ever; }); } catch (e) { dragLook = !ever; } }
-function pause(on) { if (!playing) return; game.G.paused = on; $('pause').hidden = !on; A.hush(on); Object.keys(keys).forEach(k => delete keys[k]); move(); game.input.use = false; stickId = lookId = null; if (on && document.pointerLockElement) document.exitPointerLock(); if (!on) { lock(); view.focus(); } }
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (locked) ever = true; if (was && !locked && active()) pause(true); }); document.addEventListener('pointerlockerror', () => { dragLook = !ever; });
+/* a browser says no for about a second after Esc, so ask again */
+let asks; function lock(n = 0) { clearTimeout(asks); if (touch || locked) return; try { const r = view.requestPointerLock(); if (r && r.catch) r.catch(() => { dragLook = !ever; if (ever && n < 4) asks = setTimeout(() => { if (active() && !locked) lock(n + 1); }, 450); }); } catch (e) { dragLook = !ever; } }
+function pause(on) { if (!playing) return; game.G.paused = on; $('pause').hidden = !on; A.hush(on); Object.keys(keys).forEach(k => delete keys[k]); move(); game.input.use = false; stickId = lookId = null; knob.style.transform = ''; if (on && document.pointerLockElement) document.exitPointerLock(); if (!on) { lock(); view.focus(); } }
+document.addEventListener('pointerlockchange', () => { clearTimeout(asks); const was = locked; locked = document.pointerLockElement === view; if (locked) ever = true; if (was && !locked && active()) pause(true); }); document.addEventListener('pointerlockerror', () => { dragLook = !ever; });
 const move = () => { if (!game) return; const k = keys; game.input.f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); game.input.s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); }, use = on => { game.input.use = on; if (on) game.input.tap = true; };
 addEventListener('keydown', e => {
-  if (e.code === 'Escape' && playing) { if (!$('how').hidden || !$('settings').hidden) return closePanels(); if (!locked) pause(!game.G.paused); return; } if (!active() || e.repeat) { if (active() && /Space|Arrow/.test(e.code)) e.preventDefault(); return; } if (/Space|Arrow/.test(e.code)) e.preventDefault();
+  if (e.code === 'Escape' && !playing) return closePanels(); if (e.code === 'Escape' && playing) { if (!$('how').hidden || !$('settings').hidden) return closePanels(); if (!locked) pause(!game.G.paused); return; } if (!active() || e.repeat) { if (active() && /Space|Arrow/.test(e.code)) e.preventDefault(); return; } if (/Space|Arrow/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyP') return pause(true);
   if (game.G.cam) { if (/KeyA|ArrowLeft/.test(e.code)) game.cams(-1); else if (/KeyD|ArrowRight/.test(e.code)) game.cams(1); else if (e.code === 'KeyX') game.toggleX(); else if (/KeyQ|KeyE/.test(e.code)) game.showCam(0); return; }
   if (e.code === 'KeyE') use(true); else if (e.code === 'KeyQ') game.letGo(); keys[e.code] = true; move();
@@ -63,7 +64,7 @@ async function visit() {
   if (!woods) { walking = b.disabled = true; try { const { makeWoods } = await import('./woods.js'); woods = await makeWoods(town, ui, { small: set.low, soft: () => set.calm }, k => { b.textContent = 'Loading the woods ' + Math.round(k * 100) + '%'; }); if (/[?&]test/.test(location.search)) window.woods = woods; } catch (e) { console.error(e); b.textContent = 'Could not load. Try again'; walking = b.disabled = false; return; } offer(); walking = b.disabled = false; }
   if (playing) return; game = woods; $('hud').classList.add('woods'); play();
 }
-$('walk').onclick = visit; $('play').onclick = () => play(); $('resume').onclick = () => play(game.saved()); $('back').onclick = () => pause(false); $('quit').onclick = () => { playing = false; $('pause').hidden = $('hud').hidden = true; $('title').hidden = false; game.toTitle(); game = town; $('hud').classList.remove('woods'); A.still(); offer(); };
+$('walk').onclick = visit; $('play').onclick = () => play(); $('resume').onclick = () => play(game.saved()); $('back').onclick = () => pause(false); $('quit').onclick = () => { closePanels(); playing = false; $('pause').hidden = $('hud').hidden = true; $('title').hidden = false; game.toTitle(); game = town; $('hud').classList.remove('woods'); A.still(); offer(); };
 
 /* ---------- screen size and speed ---------- */
 let scale = Math.min(devicePixelRatio || 1, set.low ? 1.25 : 1.75), ema = 16, since = 0, calmFor = 0; const best = scale; const fit = () => { game.renderer.setPixelRatio(scale); game.renderer.setSize(innerWidth, innerHeight, false); };
