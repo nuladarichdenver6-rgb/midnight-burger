@@ -39,17 +39,25 @@ export async function loadAll(progress, small) {
 
 /* ---------- light: every room has its own short list of lamps ---------- */
 const MAX = 9;
-export const VERT = `attribute vec3 tint; varying vec3 vN, vP; varying vec2 vU; varying vec3 vT;
+export const VERT = `uniform float wind; attribute vec3 tint; varying vec3 vN, vP; varying vec2 vU; varying vec3 vT;
 void main(){ mat4 mm = modelMatrix;
 #ifdef USE_INSTANCING
   mm = mm * instanceMatrix;
 #endif
-  vec4 w = mm * vec4(position, 1.); vP = w.xyz; vN = mat3(mm) * normal; vU = uv; vT = tint; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vec4 w = mm * vec4(position, 1.);
+#ifdef CUT
+  w.xz += vec2(sin(wind + w.x * .35 + w.z * .2), cos(wind * .8 + w.z * .4)) * min(.3, position.y * .016 + .01) * (.3 + length(position.xz) * .2);
+#endif
+  vP = w.xyz; vN = mat3(mm) * normal; vU = uv; vT = tint; gl_Position = projectionMatrix * viewMatrix * w; }`;
 export const FRAG = `precision highp float; varying vec3 vN, vP; varying vec2 vU;
 uniform sampler2D map; uniform vec3 flat3; uniform float useMap, ghost, glow; uniform vec3 ambLo, ambHi, moon, fogC; uniform float fogD;
 uniform vec4 lp[${MAX}], lc[${MAX}]; uniform vec3 ld[${MAX}]; uniform vec3 torch; uniform float wet; uniform vec3 torchDir;
 void main(){
   vec3 n = normalize(vN); vec3 view = cameraPosition - vP; float far = length(view); view /= far; if(dot(n, view) < -.35) n = -n;
+#ifdef CUT
+  vec4 cut = texture2D(map, vU); vec2 px = vU * 512.; float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px))))); if(cut.a * (1. + lod * .32) < .5) discard;
+  n = normalize(vN);
+#endif
   vec3 base = useMap > .5 ? texture2D(map, vU).rgb : flat3;
   vec3 light = mix(ambLo, ambHi, n.y * .5 + .5) + moon * max(0., dot(n, normalize(vec3(-.35, .8, .45)))); vec3 shine = vec3(0.);
   for(int i = 0; i < ${MAX}; i++){
@@ -68,7 +76,7 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const shared = { torch: { value: V(0, 0, 0) }, torchDir: { value: V(0, 0, -1) }, fogC: { value: new THREE.Color(0.012, 0.016, 0.026) } };
+export const shared = { torch: { value: V(0, 0, 0) }, torchDir: { value: V(0, 0, -1) }, fogC: { value: new THREE.Color(0.012, 0.016, 0.026) }, wind: { value: 0 } };
 export class Zone {
   constructor(name, lo, hi, moon, fog) {
     this.name = name; this.lamps = []; this.mats = {}; this.full = [new THREE.Color(...lo), new THREE.Color(...hi)];
@@ -86,7 +94,7 @@ export class Zone {
   }
   mat(sheet, kind = '') {
     const key = sheet + '|' + kind; if (this.mats[key]) return this.mats[key];
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: E.small ? { LOW: 1 } : {}, side: THREE.DoubleSide, uniforms: { ...this.u, map: { value: sheet ? E.sheets[sheet] : null }, flat3: { value: new THREE.Color(0.035, 0.045, 0.024) }, useMap: { value: sheet ? 1 : 0 }, ghost: { value: kind === 'ghost' ? 1 : 0 }, wet: { value: kind === 'wet' ? .5 : 0 }, glow: { value: kind === 'glow' ? 0.9 : kind === 'bones' ? 1.6 : 0 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { ...(E.small ? { LOW: 1 } : {}), ...(kind === 'cut' ? { CUT: 1 } : {}) }, side: THREE.DoubleSide, uniforms: { ...this.u, map: { value: sheet ? E.sheets[sheet] : null }, flat3: { value: new THREE.Color(0.035, 0.045, 0.024) }, useMap: { value: sheet ? 1 : 0 }, ghost: { value: kind === 'ghost' ? 1 : 0 }, wet: { value: kind === 'wet' ? .5 : 0 }, glow: { value: kind === 'glow' ? 0.9 : kind === 'bones' ? 1.6 : 0 } } });
     if (kind === 'ghost') { m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.side = THREE.FrontSide; }
     return this.mats[key] = m;
   }

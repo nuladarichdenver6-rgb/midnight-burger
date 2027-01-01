@@ -148,6 +148,12 @@ body.touch #cam #cambar { bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } h1 { animation: none; } }
 #title:has(~ .panel:not([hidden])) #board { visibility: hidden; }
 #how { width: min(640px, calc(100vw - 28px)); }
-#hud.visit #cash, #hud.visit #ticket { display: none; }
+#gas { position: absolute; top: calc(16px + var(--top)); right: calc(74px + var(--right)); height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 13px; background: #0c1f1eeb; color: #f3e6c4; font-family: Board, sans-serif; }
+#gas[hidden] { display: none; }
+#gas b { font-weight: 600; }
+#gas span { width: 118px; height: 12px; background: #051110; display: block; }
+#gas i { display: block; height: 100%; background: #e5ac35; transform-origin: left; transition: transform .25s linear; }
+#gas.low i { background: #d8402c; } #gas.low b { color: #ff8a73; }
+@media (max-width: 620px) { #gas { top: calc(62px + var(--top)); right: calc(16px + var(--right)); height: 30px; } #gas span { width: 78px; } #hud.woods #ticket { top: calc(104px + var(--top)); } }
 #hud.visit #status span { padding-right: 13px; }
 #walk:disabled { opacity: 1; cursor: default; }
